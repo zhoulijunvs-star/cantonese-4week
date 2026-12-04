@@ -98,6 +98,27 @@ details p{font-size:13px;color:var(--muted);margin:9px 0 0;line-height:1.72}
 .banner.bad{background:var(--warn-soft);border-color:#e8cdbd;color:#7d3a1c}
 .banner.ok{background:var(--good-soft);border-color:#c9dfd2;color:#1f5b38}
 
+.diag{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:13px 14px;margin-top:11px}
+.diag-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.diag-head b{font-size:13.5px;font-weight:600}
+.diag-head button{border:1px solid var(--line);background:var(--soft);color:var(--muted);font-size:12.5px;padding:7px 13px;border-radius:7px;cursor:pointer;font-family:inherit;min-height:34px;white-space:nowrap}
+.diag-head button:disabled{opacity:.5}
+.diag-list{margin-top:9px;font-size:12.5px}
+.diag-row{display:flex;gap:7px;padding:3px 0;align-items:flex-start;line-height:1.6}
+.diag-row .st{flex:0 0 auto;width:13px;font-weight:600}
+.diag-row .st.ok{color:var(--good)}
+.diag-row .st.no{color:var(--warn)}
+.diag-row .st.wait{color:var(--faint)}
+.diag-row .k{flex:0 0 74px;color:var(--muted)}
+.diag-row .v{flex:1;color:var(--ink);word-break:break-word}
+.blockmsg{margin-top:10px;padding:10px 12px;background:var(--warn-soft);border:1px solid #e8cdbd;border-radius:8px;font-size:12.5px;color:#7d3a1c;line-height:1.75;display:none}
+.blockmsg.show{display:block}
+.blockmsg b{font-weight:600}
+
+.cell button.rec-on{background:var(--warn);border-color:var(--warn);color:#fff}
+.cell.rec{border-color:var(--warn)}
+.cell.rec button.rd{background:var(--warn);border-color:var(--warn);color:#fff}
+
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(152px,1fr));gap:9px}
 .cell{
   background:var(--card);border:1px solid var(--line);border-radius:11px;
@@ -263,6 +284,15 @@ canvas{width:100%;height:112px;display:block;border-radius:8px;background:var(--
 <div class="view" id="viewDrill">
 
   <div id="banner" class="banner"></div>
+
+  <div class="diag">
+    <div class="diag-head">
+      <b>麦克风状态</b>
+      <button type="button" id="btnDiag">点此自检</button>
+    </div>
+    <div class="diag-list" id="diagList"></div>
+    <div class="blockmsg" id="blockMsg"></div>
+  </div>
 
   <h2>一、数字 1 到 10 <i>覆盖全部韵尾难点</i></h2>
   <div class="grid" id="numGrid"></div>
@@ -432,20 +462,164 @@ function wakeCtx(){
 var micStream = null;
 var busy = false;
 
-function micReady(){
-  return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.isSecureContext);
+function envInfo(){
+  var ua = navigator.userAgent || '';
+  return {
+    ua: ua,
+    wechat: /MicroMessenger/i.test(ua),
+    qqapp: /QQ\//i.test(ua) && !/QQBrowser/i.test(ua),
+    weibo: /Weibo/i.test(ua),
+    ios: /iPhone|iPad|iPod/i.test(ua),
+    android: /Android/i.test(ua),
+    frame: (function(){ try{ return window.self !== window.top; }catch(e){ return true; } })(),
+    secure: !!window.isSecureContext,
+    hasMD: !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia),
+    hasMR: typeof MediaRecorder !== 'undefined',
+    hasCtx: !!(window.AudioContext || window.webkitAudioContext)
+  };
 }
+
+function micReady(){
+  var e = envInfo();
+  return e.secure && e.hasMD && e.hasMR && e.hasCtx && !e.wechat && !e.qqapp && !e.weibo && !e.frame;
+}
+
+function blocker(e){
+  if(e.wechat) return '你现在是在<b>微信内置浏览器</b>里打开这一页。微信不支持网页录音，所以点「读」不会有任何反应。<br>点右上角 <b>···</b> 选「在浏览器打开」，或者把链接复制到 Safari / Chrome 里再点「读」。';
+  if(e.qqapp) return '这是在 <b>QQ 内置浏览器</b>里打开的，不支持网页录音。点右上角菜单选「在浏览器打开」。';
+  if(e.weibo) return '这是在 <b>微博内置浏览器</b>里打开的，不支持网页录音。请用系统浏览器打开本页。';
+  if(!e.secure) return '当前页面不是 https，浏览器禁止网页使用麦克风。';
+  if(e.frame) return '这是<b>内嵌预览窗口</b>，浏览器安全策略会拦掉麦克风请求。请把这个地址复制到独立浏览器窗口打开。';
+  if(!e.hasMD) return '这个浏览器没有提供录音接口。' + (e.ios ? 'iPhone 上请到「设置 → Safari → 麦克风」打开权限，或换 Chrome。' : '请换 Chrome 或 Edge 最新版。');
+  if(!e.hasMR) return '这个浏览器不支持录音编码（MediaRecorder）。请换 Chrome 或 Safari 最新版。';
+  if(!e.hasCtx) return '这个浏览器不支持音频分析接口。请换 Chrome 或 Safari 最新版。';
+  return '';
+}
+
+function renderDiag(rows){
+  var host = document.getElementById('diagList');
+  if(!host) return;
+  host.innerHTML = '';
+  for(var i = 0; i < rows.length; i++){
+    var r = rows[i];
+    var d = document.createElement('div');
+    d.className = 'diag-row';
+    var st = document.createElement('span');
+    st.className = 'st ' + r.ok;
+    st.textContent = r.ok === 'ok' ? '✓' : (r.ok === 'no' ? '✗' : '·');
+    var k = document.createElement('span'); k.className = 'k'; k.textContent = r.k;
+    var v = document.createElement('span'); v.className = 'v'; v.textContent = r.v;
+    d.appendChild(st); d.appendChild(k); d.appendChild(v);
+    host.appendChild(d);
+  }
+}
+
 function checkEnv(){
+  var e = envInfo();
   var b = document.getElementById('banner');
-  if(micReady()){
+  var bm = document.getElementById('blockMsg');
+  var block = blocker(e);
+
+  renderDiag([
+    {k:'页面环境', v: e.secure ? 'https 安全环境' : '非 https', ok: e.secure ? 'ok' : 'no'},
+    {k:'打开方式', v: e.wechat ? '微信内置浏览器' : (e.qqapp ? 'QQ 内置浏览器' : (e.frame ? '内嵌预览窗口' : '独立浏览器')), ok: (e.wechat || e.qqapp || e.weibo || e.frame) ? 'no' : 'ok'},
+    {k:'录音接口', v: e.hasMD ? '可用' : '不存在', ok: e.hasMD ? 'ok' : 'no'},
+    {k:'录音编码', v: e.hasMR ? '可用' : '不存在', ok: e.hasMR ? 'ok' : 'no'},
+    {k:'音频分析', v: e.hasCtx ? '可用' : '不存在', ok: e.hasCtx ? 'ok' : 'no'}
+  ]);
+
+  if(block){
+    b.className = 'banner show bad';
+    b.textContent = '录音暂时不能用，原因在下面。听标准音不受影响，可以先练听。';
+    bm.className = 'blockmsg show';
+    bm.innerHTML = block;
+  }else{
     b.className = 'banner show ok';
-    b.textContent = '录音可用。戴耳机听标准音，避免外放声被一起录进去。';
+    b.textContent = '环境正常。点任意一个「读」，第一次会弹麦克风授权，允许即可。';
+    bm.className = 'blockmsg';
+    bm.innerHTML = '';
+  }
+}
+
+function runDiag(){
+  var btn = document.getElementById('btnDiag');
+  var bm = document.getElementById('blockMsg');
+  var e = envInfo();
+  var block = blocker(e);
+  if(block){
+    bm.className = 'blockmsg show';
+    bm.innerHTML = block;
+    bm.scrollIntoView({behavior:'smooth', block:'center'});
     return;
   }
-  b.className = 'banner show bad';
-  b.innerHTML = window.isSecureContext
-    ? '这个浏览器没有提供录音接口。换 Chrome 或 Safari 最新版再试，听标准音不受影响。'
-    : '当前不是 HTTPS 环境，浏览器禁止网页使用麦克风。请用 https 开头的地址访问。';
+
+  btn.disabled = true;
+  btn.textContent = '检测中…';
+
+  var order = [], R = {};
+  function set(k, v, ok){
+    if(!R[k]){ R[k] = {k:k, v:v, ok:ok}; order.push(k); }
+    else { R[k].v = v; R[k].ok = ok; }
+    var out = [];
+    for(var i = 0; i < order.length; i++) out.push(R[order[i]]);
+    renderDiag(out);
+  }
+
+  var done = false;
+  var timer = setTimeout(function(){
+    if(done) return;
+    done = true;
+    set('请求授权', '15 秒没有响应。手机系统层面可能没给浏览器录音权限。', 'no');
+    btn.disabled = false; btn.textContent = '重试自检';
+  }, 15000);
+
+  set('环境', '通过', 'ok');
+  set('请求授权', '等待系统弹窗…', 'wait');
+
+  ensureMic().then(function(){
+    if(done) return;
+    set('请求授权', '已授权', 'ok');
+    set('录制', '正在录 1 秒…', 'wait');
+    return recordOnce(1000).then(function(blob){
+      if(done) return;
+      set('录制', blob.size > 0 ? ('收到 ' + blob.size + ' 字节音频') : '录到 0 字节，编码器没工作', blob.size > 0 ? 'ok' : 'no');
+      if(blob.size === 0) throw new Error('EMPTY_BLOB');
+      set('解码', '分析中…', 'wait');
+      return blob.arrayBuffer().then(function(ab){
+        return new Promise(function(res, rej){
+          var c = getCtx();
+          if(!c){ rej(new Error('NO_CTX')); return; }
+          var p = c.decodeAudioData(ab, res, rej);
+          if(p && p.then) p.then(res).catch(rej);
+        });
+      }).then(function(buf){
+        if(done) return;
+        set('解码', Math.round(buf.duration * 1000) + ' 毫秒 · ' + buf.sampleRate + ' Hz', 'ok');
+        var r = analyze(buf);
+        if(r.ok){
+          set('识别人声', '有信号，峰值 ' + Math.round(r.peak * 100) + '%，时长 ' + r.durMs + ' 毫秒', 'ok');
+          set('结论', '全部通过。点下面任意一个「读」开始跟读。', 'ok');
+        }else{
+          set('识别人声', '链路正常，但刚才没出声或太小声（' + r.msg + '）', 'wait');
+          set('结论', '录音链路是通的。再点「读」时对着手机正常说话即可。', 'ok');
+        }
+        done = true; clearTimeout(timer);
+        btn.disabled = false; btn.textContent = '再测一次';
+      });
+    });
+  }).catch(function(err){
+    if(done) return;
+    done = true; clearTimeout(timer);
+    var name = (err && err.name) ? err.name : '未知';
+    var hint;
+    if(name === 'NotAllowedError') hint = '权限被拒绝。到手机「设置」里找到这个浏览器，把麦克风权限打开，然后刷新页面。';
+    else if(name === 'NotFoundError') hint = '设备上找不到麦克风。';
+    else if(name === 'NotReadableError') hint = '麦克风被别的应用占用，先关掉通话或录音类应用。';
+    else if(name === 'EMPTY_BLOB') hint = '录音编码器没有输出数据，换 Chrome 再试。';
+    else hint = (err && err.message) ? err.message : name;
+    set('请求授权', name + ' — ' + hint, 'no');
+    btn.disabled = false; btn.textContent = '重试自检';
+  });
 }
 
 function ensureMic(){
@@ -455,8 +629,9 @@ function ensureMic(){
   }).then(function(s){ micStream = s; return s; });
 }
 
-function recordOnce(ms){
+function recordOnce(ms, onStage){
   return ensureMic().then(function(stream){
+    if(onStage) onStage('granted');
     var chunks = [];
     var mime = '';
     if(window.MediaRecorder && MediaRecorder.isTypeSupported){
@@ -469,6 +644,7 @@ function recordOnce(ms){
     rec.ondataavailable = function(e){ if(e.data && e.data.size) chunks.push(e.data); };
     var stopped = new Promise(function(res){ rec.onstop = function(){ res(); }; });
     rec.start();
+    if(onStage) onStage('recording');
     return new Promise(function(res){ setTimeout(res, ms); })
       .then(function(){ try{ rec.stop(); }catch(e){} return stopped; })
       .then(function(){ return new Blob(chunks,{type:type}); });
@@ -698,20 +874,51 @@ function renderSummary(){
 /* ---------- 录制流程 ---------- */
 function doRecord(item, btn){
   if(busy) return;
-  if(!micReady()){
-    document.getElementById('banner').scrollIntoView({behavior:'smooth', block:'center'});
+
+  var bm = document.getElementById('blockMsg');
+  var e = envInfo();
+  var block = blocker(e);
+  if(block){
+    bm.className = 'blockmsg show';
+    bm.innerHTML = block;
+    bm.scrollIntoView({behavior:'smooth', block:'center'});
     return;
   }
+
   busy = true;
   wakeCtx();
+
   var cell = item.cell;
   var label = btn.textContent;
-  btn.textContent = '…';
+  if(cell) cell.classList.add('rec'); else btn.classList.add('rec-on');
   btn.disabled = true;
-  if(cell) cell.classList.add('rec');
-  else btn.classList.add('rec-on');
+  btn.textContent = '授权…';
 
-  recordOnce(REC_MS).then(function(blob){
+  var settled = false;
+  function restore(txt){
+    busy = false;
+    btn.disabled = false;
+    btn.textContent = txt || label;
+    if(cell) cell.classList.remove('rec');
+    else btn.classList.remove('rec-on');
+  }
+
+  var guard = setTimeout(function(){
+    if(settled) return;
+    settled = true;
+    restore(label);
+    bm.className = 'blockmsg show';
+    bm.innerHTML = '麦克风一直没有响应（15 秒）。通常是手机系统层面没给浏览器录音权限，或者授权弹窗被挡住了。<br>点上面「点此自检」看具体卡在哪一步。';
+    bm.scrollIntoView({behavior:'smooth', block:'center'});
+  }, 15000);
+
+  recordOnce(REC_MS, function(stage){
+    if(settled) return;
+    if(stage === 'granted') btn.textContent = '准备…';
+    if(stage === 'recording') btn.textContent = '录音中';
+  }).then(function(blob){
+    if(settled) return;
+    btn.textContent = '分析…';
     return blob.arrayBuffer().then(function(ab){
       return new Promise(function(res, rej){
         var ctx = getCtx();
@@ -720,28 +927,36 @@ function doRecord(item, btn){
         if(p && p.then) p.then(res).catch(rej);
       });
     }).then(function(buf){
+      if(settled) return;
+      settled = true; clearTimeout(guard);
       var r = analyze(buf);
       if(!r.ok){
         document.getElementById('panel').innerHTML = '<div class="empty">' + r.msg + '</div>';
+        restore('重读');
         return;
       }
       r.blobUrl = URL.createObjectURL(blob);
       showResult(item, r);
+      restore('重读');
     });
   }).catch(function(err){
+    if(settled) return;
+    settled = true; clearTimeout(guard);
+    var name = (err && err.name) ? err.name : '未知';
     var m;
-    if(err && err.name === 'NotAllowedError'){
-      m = '麦克风权限被拒绝了。点浏览器地址栏的图标，把麦克风改成允许，然后刷新页面。';
+    if(name === 'NotAllowedError'){
+      m = '麦克风权限被拒绝了。到手机「设置」里找到这个浏览器，把麦克风权限打开，然后刷新页面。';
+    }else if(name === 'NotFoundError'){
+      m = '设备上找不到麦克风。';
+    }else if(name === 'NotReadableError'){
+      m = '麦克风被别的应用占用，先关掉通话或录音类应用。';
     }else{
-      m = '录音失败：' + (err && err.message ? err.message : '未知错误') + '。重试一次，或换 Chrome 打开。';
+      m = '录音失败：' + (err && err.message ? err.message : name);
     }
-    document.getElementById('panel').innerHTML = '<div class="empty">' + m + '</div>';
-  }).then(function(){
-    busy = false;
-    btn.textContent = label;
-    btn.disabled = false;
-    if(cell) cell.classList.remove('rec');
-    else btn.classList.remove('rec-on');
+    bm.className = 'blockmsg show';
+    bm.innerHTML = m;
+    bm.scrollIntoView({behavior:'smooth', block:'center'});
+    restore(label);
   });
 }
 
@@ -798,6 +1013,7 @@ NUMS.forEach(function(it){ buildCell(it, document.getElementById('numGrid')); })
 RUK.forEach(function(it){ buildCell(it, document.getElementById('rukGrid')); });
 buildPairs();
 buildDays();
+document.getElementById('btnDiag').addEventListener('click', runDiag);
 checkEnv();
 
 })();
