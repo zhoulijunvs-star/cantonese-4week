@@ -43,6 +43,27 @@ h1{font-size:20px;font-weight:600;margin:0 0 5px;letter-spacing:-.2px}
 
 h2{font-size:14.5px;font-weight:600;margin:22px 0 9px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 h2 i{font-style:normal;font-size:11px;font-weight:500;color:var(--muted);background:#f0ede6;padding:1px 7px;border-radius:5px}
+h3{font-size:13px;font-weight:600;color:var(--muted);margin:15px 0 8px}
+h2[id],h3[id]{scroll-margin-top:64px}
+
+.sent{background:var(--card);border:1px solid var(--line);border-radius:11px;padding:11px 13px;margin-bottom:9px}
+.sent-cn{font-size:22px;font-weight:500;line-height:1.45;letter-spacing:1px}
+.sent-cn .ch{padding:1px 2px;border-radius:4px;transition:background .1s,color .1s;display:inline-block}
+.sent-cn .ch.on{background:var(--accent);color:#fff}
+.sent-jp{font-size:11.5px;color:var(--accent);font-family:ui-monospace,Menlo,monospace;margin-top:3px;letter-spacing:.4px}
+.sent-note{font-size:12px;color:var(--muted);margin-top:6px;line-height:1.6}
+.sent-act{display:flex;gap:7px;margin-top:9px;flex-wrap:wrap;align-items:center}
+.sent-act button{
+  border:1px solid var(--line);background:var(--soft);color:var(--muted);
+  font-size:12.5px;padding:8px 13px;border-radius:7px;cursor:pointer;font-family:inherit;min-height:36px;
+}
+.sent-act button.rd{color:#5a564e;font-weight:500}
+.sent-act button.rec-on{background:var(--warn);border-color:var(--warn);color:#fff}
+.golink{
+  margin-top:11px;display:inline-block;border:1px solid var(--accent);background:var(--accent-soft);
+  color:var(--accent);font-size:12.5px;padding:7px 13px;border-radius:7px;cursor:pointer;
+  font-family:inherit;font-weight:500;min-height:36px;
+}
 
 .overall{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 15px;margin-top:14px}
 .overall-row{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:9px}
@@ -205,6 +226,7 @@ canvas{width:100%;height:112px;display:block;border-radius:8px;background:var(--
     </div>
     <div class="task"><b>本周任务：</b>不出门说。第 1 天录一段基线存着（念 1-10，再念「唔该，呢个要两个，唔使袋」），第 28 天拿来对比。</div>
     <div class="check"><b>周末自检：</b>一、八、六、十、得、食——这六个字的尾音是断的，还是拖成一条平线？</div>
+    <button type="button" class="golink" data-go="w1">去练这一周</button>
   </div>
 
   <div class="week" data-wk="1">
@@ -219,6 +241,7 @@ canvas{width:100%;height:112px;display:block;border-radius:8px;background:var(--
     </div>
     <div class="task"><b>本周任务：</b>每天在至少两个真实场合用粤语应答一次——便利店、茶餐厅、管理处、的士都行。哪怕只有一个「係」或「唔该」也算。记录两件事：开口次数、被切成普通话的次数。</div>
     <div class="check"><b>周末自检：</b>这一周开口满 15 次，被切普通话的比例降到一半以下，算过关。</div>
+    <button type="button" class="golink" data-go="w2">去练这一周</button>
   </div>
 
   <div class="week" data-wk="2">
@@ -233,6 +256,7 @@ canvas{width:100%;height:112px;display:block;border-radius:8px;background:var(--
     </div>
     <div class="task"><b>本周任务：</b>完成三次完整交易对话，中途不许切普通话。卡住了就用「唔好意思，讲多一次」，不许放弃换成普通话。</div>
     <div class="check"><b>周末自检：</b>三次里至少两次，对方全程用粤语回你，没切频道。</div>
+    <button type="button" class="golink" data-go="w3">去练这一周</button>
   </div>
 
   <div class="week" data-wk="3">
@@ -247,6 +271,7 @@ canvas{width:100%;height:112px;display:block;border-radius:8px;background:var(--
     </div>
     <div class="task"><b>本周任务：</b>接住一次超过三十秒的非交易对话——邻居、同事、店主随口聊那种。你的任务不是说得漂亮，是别让对方停下来等你说。</div>
     <div class="check"><b>周末自检：</b>能用「係咩」「原来係咁」把话接上三轮，不中断。再录一遍基线那段，跟第 1 天放一起听。</div>
+    <button type="button" class="golink" data-go="w4">去练这一周</button>
   </div>
 
   <h2>句块速查</h2>
@@ -294,14 +319,25 @@ canvas{width:100%;height:112px;display:block;border-radius:8px;background:var(--
     <div class="blockmsg" id="blockMsg"></div>
   </div>
 
-  <h2>一、数字 1 到 10 <i>覆盖全部韵尾难点</i></h2>
+  <h2 id="w1">第 1 周 · 语音底座 <i>数字与韵尾</i></h2>
+  <h3>数字 1 到 10</h3>
   <div class="grid" id="numGrid"></div>
-
-  <h2>二、入声字 <i>必须收得突然</i></h2>
+  <h3>入声字，要收得突然</h3>
   <div class="grid" id="rukGrid"></div>
-
-  <h2>三、-m 与 -n 对比 <i>普通话这两个不分</i></h2>
+  <h3>-m 与 -n 对比</h3>
   <div id="pairList"></div>
+
+  <h2 id="w2">第 2 周 · 应答词 <i>抢回频道</i></h2>
+  <p class="wk-goal">先在练习页念熟，再到真实场合用。这一周只攻这几个词，别的都不加。</p>
+  <div id="w2List"></div>
+
+  <h2 id="w3">第 3 周 · 场景整句 <i>做完一单</i></h2>
+  <p class="wk-goal">整句是从头到尾一口气念完的，不要逐字停顿。点「听整句」会一个字一个字亮起来。</p>
+  <div id="w3List"></div>
+
+  <h2 id="w4">第 4 周 · 接话块 <i>接住闲聊</i></h2>
+  <p class="wk-goal">闲聊卡住通常不是不会说，是不会接。这几块练到不用想。</p>
+  <div id="w4List"></div>
 
   <h2>对比结果</h2>
   <div class="panel" id="panel">
@@ -358,16 +394,44 @@ var PAIRS = [
   {tag:'-m / -n', a:{cn:'蓝',jp:'laam4'}, b:{cn:'兰',jp:'laan4'} }
 ];
 
+var WEEK2 = [
+  {chars:['係'],       syl:['hai6'], note:'应答。最短、最稳，先把频道占住。'},
+  {chars:['唔','係'],   syl:['m4','hai6'], note:'否认。两个字连着念，中间不要停。'},
+  {chars:['得'],       syl:['dak1'], note:'可以、行。入声，收得短。'},
+  {chars:['唔','得'],   syl:['m4','dak1'], note:'不行。'},
+  {chars:['唔','该'],   syl:['m4','goi1'], note:'麻烦你、谢谢。服务场合万能。'},
+  {chars:['唔','使'],   syl:['m4','sai2'], note:'不用。'},
+  {chars:['冇','问','题'], syl:['mou5','man6','tai4'], note:'没问题。'}
+];
+
+var WEEK3 = [
+  {chars:['唔','该','呢','个','要','两','个'], syl:['m4','goi1','ni1','go3','jiu3','loeng5','go3'], note:'点餐通用句。'},
+  {chars:['唔','使','胶','袋','唔','该'], syl:['m4','sai2','gaau1','doi2','m4','goi1'], note:'便利店拒绝塑料袋。'},
+  {chars:['唔','该','埋','单'], syl:['m4','goi1','maai4','daan1'], note:'买单。'},
+  {chars:['唔','该','去'], syl:['m4','goi1','heoi3'], note:'的士报地点，后面直接接地名。'},
+  {chars:['平','啲','得','唔','得'], syl:['peng4','di1','dak1','m4','dak1'], note:'街市讲价。'}
+];
+
+var WEEK4 = [
+  {chars:['係','咩'], syl:['hai6','me1'], note:'是吗？把话接住，让对方继续讲。'},
+  {chars:['真','㗎'], syl:['zan1','gaa3'], note:'真的？'},
+  {chars:['原','来','係','咁'], syl:['jyun4','loi4','hai6','gam3'], note:'原来这样。表示你听懂了。'},
+  {chars:['唔','怪','得'], syl:['m4','gwaai3','dak1'], note:'怪不得。'},
+  {chars:['点','解'], syl:['dim2','gaai2'], note:'为什么？把球打回去，不冷场。'}
+];
+
 /* ---------- tabs ---------- */
 document.getElementById('tabPlan').addEventListener('click', function(){ switchView('plan'); });
 document.getElementById('tabDrill').addEventListener('click', function(){ switchView('drill'); });
-function switchView(which){
+function switchView(which, keepScroll){
   var isPlan = which === 'plan';
   document.getElementById('tabPlan').classList.toggle('on', isPlan);
   document.getElementById('tabDrill').classList.toggle('on', !isPlan);
   document.getElementById('viewPlan').classList.toggle('on', isPlan);
   document.getElementById('viewDrill').classList.toggle('on', !isPlan);
-  window.scrollTo({top:0, behavior:'instant'});
+  playToken++;
+  if(player){ try{ player.pause(); }catch(e){} }
+  if(!keepScroll) window.scrollTo({top:0, behavior:'instant'});
 }
 
 /* ---------- 打卡 ---------- */
@@ -429,6 +493,7 @@ document.getElementById('resetBtn').addEventListener('click', function(){
 
 /* ---------- 播放 ---------- */
 var player = null;
+var playToken = 0;
 function getPlayer(){
   if(!player){ player = new Audio(); player.preload = 'auto'; }
   return player;
@@ -440,6 +505,45 @@ function playJp(jp){
   a.currentTime = 0;
   var p = a.play();
   if(p && p.catch) p.catch(function(){});
+}
+
+function playOne(jp){
+  return new Promise(function(res){
+    var a = getPlayer();
+    var done = false;
+    function fin(){
+      if(done) return;
+      done = true;
+      a.onended = null; a.onerror = null;
+      res();
+    }
+    a.onended = fin;
+    a.onerror = fin;
+    try{ a.pause(); }catch(e){}
+    a.src = AUDIO_BASE + jp + '.mp3';
+    a.currentTime = 0;
+    var p = a.play();
+    if(p && p.catch) p.catch(fin);
+    setTimeout(fin, 1400);
+  });
+}
+
+function playSentence(s, cnBox){
+  var token = ++playToken;
+  var chs = cnBox.querySelectorAll('.ch');
+  var i = 0;
+  function clearAll(){ for(var k = 0; k < chs.length; k++) chs[k].classList.remove('on'); }
+  function step(){
+    if(token !== playToken){ clearAll(); return Promise.resolve(); }
+    if(i >= s.syl.length){ clearAll(); return Promise.resolve(); }
+    var idx = i++;
+    for(var k = 0; k < chs.length; k++) chs[k].classList.toggle('on', k === idx);
+    return playOne(s.syl[idx]).then(function(){
+      if(token !== playToken) return;
+      return new Promise(function(r){ setTimeout(r, 70); }).then(step);
+    });
+  }
+  return step();
 }
 
 /* ---------- 音频上下文 ---------- */
@@ -705,6 +809,9 @@ function verdictFor(kind, r){
   var dur = r.durMs, dec = r.decayMs;
   if(r.clipPct > 1.5){
     return {lv:'warn', txt:'录爆了', tip:'离话筒远一点，或把音量降下来。波形顶部被削平了，时长测不准。'};
+  }
+  if(kind === 'sent'){
+    return {lv:'mid', txt:'已录 ' + dur + ' ms', tip:'整句不做自动评分——多音节串起来之后，时长阈值没有意义。点「听整句」放标准音，再点「听我这一遍」自己对比。重点听两件事：音节有没有漏、尾音有没有拖。'};
   }
   if(kind === 'ruk'){
     if(dur > 300) return {lv:'warn', txt:'太长了', tip:'入声字整个只有一瞬。你这一遍 ' + dur + ' 毫秒，接近舒声字的长度，说明尾音被拖出去了。念的时候想象字尾被掐断。'};
@@ -1009,11 +1116,80 @@ function buildPairs(){
   });
 }
 
+function buildSentences(list, hostId){
+  var host = document.getElementById(hostId);
+  if(!host) return;
+  list.forEach(function(s){
+    var box = document.createElement('div');
+    box.className = 'sent';
+
+    var cn = document.createElement('div');
+    cn.className = 'sent-cn';
+    for(var i = 0; i < s.chars.length; i++){
+      var ch = document.createElement('span');
+      ch.className = 'ch';
+      ch.textContent = s.chars[i];
+      cn.appendChild(ch);
+    }
+    box.appendChild(cn);
+
+    var jp = document.createElement('div');
+    jp.className = 'sent-jp';
+    jp.textContent = s.syl.join('  ');
+    box.appendChild(jp);
+
+    var note = document.createElement('div');
+    note.className = 'sent-note';
+    note.textContent = s.note;
+    box.appendChild(note);
+
+    var act = document.createElement('div');
+    act.className = 'sent-act';
+    var bAll = document.createElement('button');
+    bAll.type = 'button';
+    bAll.textContent = '听整句';
+    var bRec = document.createElement('button');
+    bRec.type = 'button';
+    bRec.textContent = '录';
+    bRec.className = 'rd';
+
+    bAll.addEventListener('click', function(){ playSentence(s, cn); });
+    bRec.addEventListener('click', function(){
+      doRecord({cn:s.chars.join(''), jp:s.syl.join(' '), kind:'sent'}, bRec);
+    });
+
+    act.appendChild(bAll);
+    act.appendChild(bRec);
+    box.appendChild(act);
+    host.appendChild(box);
+  });
+}
+
 NUMS.forEach(function(it){ buildCell(it, document.getElementById('numGrid')); });
 RUK.forEach(function(it){ buildCell(it, document.getElementById('rukGrid')); });
 buildPairs();
+buildSentences(WEEK2, 'w2List');
+buildSentences(WEEK3, 'w3List');
+buildSentences(WEEK4, 'w4List');
 buildDays();
 document.getElementById('btnDiag').addEventListener('click', runDiag);
+
+(function bindGo(){
+  var btns = document.querySelectorAll('.golink');
+  for(var i = 0; i < btns.length; i++){
+    (function(b){
+      b.addEventListener('click', function(){
+        var id = b.getAttribute('data-go');
+        switchView('drill', true);
+        setTimeout(function(){
+          var el = document.getElementById(id);
+          if(el) el.scrollIntoView({behavior:'smooth', block:'start'});
+        }, 60);
+      });
+    })(btns[i]);
+  }
+})();
+
 checkEnv();
 
 })();
